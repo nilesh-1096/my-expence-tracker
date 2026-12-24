@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172554">
+<title>My Expense Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{font-family:Inter,system-ui,Arial,sans-serif;color:#172033;background:#f4f6fb}
+*{box-sizing:border-box}body{margin:0}header{background:#172554;color:white;padding:22px max(18px,calc((100% - 980px)/2))}
+header h1{margin:0;font-size:24px}header p{margin:5px 0 0;color:#c7d2fe}
+main{max-width:980px;margin:20px auto;padding:0 14px 40px}
+nav{display:flex;gap:8px;overflow:auto;margin-bottom:16px}
+button,.tab{border:0;border-radius:10px;padding:11px 15px;font-weight:650;cursor:pointer;background:#e4e9f5;color:#172554}
+button.primary,.tab.active{background:#243b80;color:white}button.danger{background:#fee2e2;color:#991b1b}
+.panel,.card{background:white;border:1px solid #e3e8f2;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 3px 14px #1725540a}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.metric small{color:#64748b}.metric strong{display:block;font-size:23px;margin-top:6px}
+.green{color:#15803d}.red{color:#b91c1c}.muted{color:#64748b}
+form{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+label{display:block;font-size:13px;color:#475569;font-weight:650;margin-bottom:5px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:white}
+.full{grid-column:1/-1}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #edf0f5}
+.row:last-child{border:0}.row small{display:block;color:#64748b;margin-top:3px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+canvas{width:100%;height:250px;display:block}.empty{padding:25px;text-align:center;color:#64748b}
+.hidden{display:none}.pill{font-size:12px;border-radius:30px;padding:4px 8px;background:#eef2ff;color:#3730a3}
+@media(max-width:650px){.cards{grid-template-columns:1fr 1fr}form{grid-template-columns:1fr}.full{grid-column:auto}.metric strong{font-size:20px}}
+@media print{header,nav,.no-print,button{display:none!important}body{background:white}.panel,.card{box-shadow:none;break-inside:avoid}main{max-width:none}}
+</style>
+</head>
+<body>
+<header><h1>My Expense Tracker</h1><p>Private • Offline-first • Indian Rupees (₹)</p></header>
+<main>
+<nav class="no-print">
+<button class="tab active" data-tab="dashboard">Dashboard</button>
+<button class="tab" data-tab="reports">Reports & Filters</button>
+<button class="tab" data-tab="charts">Charts</button>
+</nav>
+<section id="dashboard" class="view">
+<div class="cards">
+<div class="card metric"><small>Total balance</small><strong id="balance">₹0</strong></div>
+<div class="card metric"><small>Total income</small><strong class="green" id="income">₹0</strong></div>
+<div class="card metric"><small>Total expense</small><strong class="red" id="expense">₹0</strong></div>
+</div>
+<div class="panel no-print">
+<h2>Add transaction</h2>
+<form id="entryForm">
+<div><label for="type">Type</label><select id="type"><option>Expense</option><option>Income</option></select></div>
+<div><label for="amount">Amount (₹)</label><input id="amount" type="number" min="0.01" step="0.01" required placeholder="e.g. 250"></div>
+<div><label for="category">Category</label><select id="category"></select></div>
+<div><label for="date">Date</label><input id="date" type="date" required></div>
+<div class="full"><label for="note">Description (optional)</label><input id="note" maxlength="120" placeholder="What was this transaction for?"></div>
+<div class="full"><button class="primary" type="submit">＋ Add transaction</button></div>
+</form>
+</div>
+<div class="panel"><h2>Recent transactions</h2><div id="recent"></div></div>
+</section>
+<section id="reports" class="view hidden">
+<div class="panel">
+<h2>Reports & filters</h2>
+<div class="toolbar no-print">
+<select id="range"><option>Daily</option><option>Weekly</option><option selected>Monthly</option></select>
+<input id="referenceDate" type="date">
+<select id="reportType"><option>All</option><option>Income</option><option>Expense</option></select>
+</div>
+<div class="cards">
+<div class="card metric"><small>Income in period</small><strong class="green" id="periodIncome">₹0</strong></div>
+<div class="card metric"><small>Expense in period</small><strong class="red" id="periodExpense">₹0</strong></div>
+<div class="card metric"><small>Net balance</small><strong id="periodNet">₹0</strong></div>
+</div>
+<div id="reportRows"></div>
+<div class="toolbar no-print">
+<button class="primary" id="csvBtn">Download Excel CSV</button>
+<button id="pdfBtn">Save / Print PDF</button>
+</div>
+<p class="muted">CSV opens in Excel or Google Sheets. For PDF, choose “Save as PDF” in the print dialog.</p>
+</div>
+</section>
+<section id="charts" class="view hidden">
+<div class="panel">
+<h2>Expense charts</h2>
+<div class="toolbar no-print"><label for="chartMonth">Month</label><input id="chartMonth" type="month"></div>
+<h3>Category-wise expenses</h3><canvas id="pie" width="900" height="300"></canvas><div id="legend"></div>
+<h3>Daily expenses — selected month</h3><canvas id="bars" width="900" height="300"></canvas>
+</div>
+</section>
+<div class="panel no-print">
+<strong>Data & privacy</strong>
+<p class="muted">Transactions are stored in this browser on this device. No account or cloud sync is used. Use CSV/PDF exports for your own backup. Clearing browser data may erase transactions.</p>
+<button class="danger" id="clearBtn">Delete all transactions</button>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id), key='my-expense-tracker-v1';
+const expenseCats=['Food','Travel','Shopping','Education','Recharge','Bills','Health','Other'];
+const incomeCats=['Pocket Money','Salary','Scholarship','Gift','Other'];
+let entries=[]; try{entries=JSON.parse(localStorage.getItem(key)||'[]')}catch(e){entries=[]}
+const today=new Date(), iso=d=>{const x=new Date(d);return new Date(x.getTime()-x.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+$('date').value=iso(today);$('referenceDate').value=iso(today);$('chartMonth').value=iso(today).slice(0,7);
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+function save(){localStorage.setItem(key,JSON.stringify(entries));render()}
+function cats(){const a=$('type').value==='Income'?incomeCats:expenseCats;$('category').innerHTML=a.map(x=>`<option>${x}</option>`).join('')}
+$('type').addEventListener('change',cats);cats();
+function sums(arr,type){return arr.filter(x=>x.type===type).reduce((s,x)=>s+x.amount,0)}
+function row(x){return `<div class="row"><div><b>${esc(x.category)}</b><small>${esc(x.date)} · ${esc(x.note||x.type)}</small></div><div><b class="${x.type==='Income'?'green':'red'}">${x.type==='Income'?'+':'−'}${money(x.amount)}</b> <button class="danger no-print" data-delete="${x.id}" aria-label="Delete transaction">×</button></div></div>`}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function periodEntries(){const r=$('range').value,ref=$('referenceDate').value||iso(today),d=new Date(ref+'T12:00:00');return entries.filter(x=>{if(r==='Daily')return x.date===ref;if(r==='Weekly'){const diff=(d-new Date(x.date+'T12:00:00'))/86400000;return diff>=0&&diff<7}return x.date.slice(0,7)===ref.slice(0,7)}).filter(x=>$('reportType').value==='All'||x.type===$('reportType').value)}
+function render(){
+$('balance').textContent=money(sums(entries,'Income')-sums(entries,'Expense'));$('income').textContent=money(sums(entries,'Income'));$('expense').textContent=money(sums(entries,'Expense'));
+$('recent').innerHTML=entries.length?entries.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).slice(0,12).map(row).join(''):'<div class="empty">No transactions yet. Add your first transaction above.</div>';
+const p=periodEntries();$('periodIncome').textContent=money(sums(p,'Income'));$('periodExpense').textContent=money(sums(p,'Expense'));$('periodNet').textContent=money(sums(p,'Income')-sums(p,'Expense'));
+$('reportRows').innerHTML=p.length?p.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(row).join(''):'<div class="empty">No transactions found for this period.</div>';
+drawCharts();
+}
+$('entryForm').addEventListener('submit',e=>{e.preventDefault();const amount=Number($('amount').value);if(!Number.isFinite(amount)||amount<=0)return;entries.push({id:Date.now(),type:$('type').value,amount,category:$('category').value,date:$('date').value,note:$('note').value.trim()});$('amount').value='';$('note').value='';save()});
+document.addEventListener('click',e=>{const id=e.target.dataset.delete;if(id){entries=entries.filter(x=>String(x.id)!==id);save()}});
+['range','referenceDate','reportType','chartMonth'].forEach(id=>$(id).addEventListener('change',render));
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));$(b.dataset.tab).classList.remove('hidden');document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t===b));render()}));
+function drawCharts(){
+const m=$('chartMonth').value||iso(today).slice(0,7),ex=entries.filter(x=>x.type==='Expense'&&x.date.startsWith(m)), groups={};ex.forEach(x=>groups[x.category]=(groups[x.category]||0)+x.amount);
+const pc=$('pie'),ctx=pc.getContext('2d');ctx.clearRect(0,0,pc.width,pc.height);const vals=Object.entries(groups),total=vals.reduce((s,x)=>s+x[1],0);let start=-Math.PI/2;const colors=['#3157a4','#16a34a','#e28a25','#8b5cf6','#dc4565','#0891b2','#64748b','#ca8a04'];
+if(!total){ctx.fillStyle='#64748b';ctx.font='22px sans-serif';ctx.fillText('No expense data for this month',20,70)}else{vals.forEach(([name,val],i)=>{const end=start+val/total*Math.PI*2;ctx.beginPath();ctx.moveTo(150,150);ctx.arc(150,150,115,start,end);ctx.closePath();ctx.fillStyle=colors[i%colors.length];ctx.fill();start=end});}
+$('legend').innerHTML=vals.map(([n,v],i)=>`<span class="pill" style="display:inline-block;margin:4px"><span style="color:${colors[i%colors.length]}">●</span> ${esc(n)}: ${money(v)}</span>`).join('');
+const bc=$('bars'),bctx=bc.getContext('2d');bctx.clearRect(0,0,bc.width,bc.height);const [yy,mm]=m.split('-').map(Number),days=new Date(yy,mm,0).getDate(),daily=Array.from({length:days},(_,i)=>ex.filter(x=>Number(x.date.slice(8))===i+1).reduce((s,x)=>s+x.amount,0)),max=Math.max(1,...daily);bctx.strokeStyle='#cbd5e1';bctx.beginPath();bctx.moveTo(35,255);bctx.lineTo(880,255);bctx.stroke();daily.forEach((v,i)=>{const w=Math.max(4,800/days-3),x=40+i*840/days,h=v/max*205;bctx.fillStyle='#3157a4';bctx.fillRect(x,255-h,w,h);if(days<=15||i%5===0){bctx.fillStyle='#475569';bctx.font='13px sans-serif';bctx.fillText(String(i+1),x,278)}})
+}
+$('csvBtn').addEventListener('click',()=>{const rows=[['Date','Type','Category','Amount INR','Description'],...periodEntries().map(x=>[x.date,x.type,x.category,x.amount,x.note])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});download(blob,'my-expense-report.csv')});
+function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+$('pdfBtn').addEventListener('click',()=>window.print());
+$('clearBtn').addEventListener('click',()=>{if(confirm('Permanently delete all transactions from this browser?')){entries=[];save()}});
+render();
+if('serviceWorker' in navigator && location.protocol!=='file:'){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
+</script>
+</body></html>
